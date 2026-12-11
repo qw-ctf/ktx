@@ -733,7 +733,15 @@ float Projectile_SpawnLocal(float widx, float a, float frame, float ping,
 	proj.velocity = vel;
 	proj.angles = vectoangles(vel);
 	proj.sv_effects = Weapon_ProjectileEffects(widx, predflags);
-	proj.endtime = time + max(ping + TRAIL_PERIOD, LOCAL_MIN_LIFETIME);
+	/*
+	 * Live until the server's copy can arrive. The ping the server sends is
+	 * capped by k_antilag_projectile_cap_ms, which bounds the catch-up, not
+	 * the round trip: above the cap our copy expired before the server's
+	 * arrived and the rocket vanished for the difference. Use the scoreboard
+	 * ping, which is not capped, when it is higher.
+	 */
+	float rtt = max(ping, stof(getplayerkeyvalue(player_localnum, "ping")) / 1000);
+	proj.endtime = time + max(rtt + TRAIL_PERIOD, LOCAL_MIN_LIFETIME);
 
 	// The server advances a newly spawned missile by one frame before anyone
 	// sees it, so it left the muzzle that long ago.
