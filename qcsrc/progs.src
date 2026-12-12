@@ -17,6 +17,7 @@ beam.qc
 projectiles.qc
 weapon_sounds.qc
 move.qc
+smooth.qc
 knock.qc
 hook.qc
 weapon_state.qc

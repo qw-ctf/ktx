@@ -64,6 +64,8 @@ void Sound_PlayPredicted(string sample, float chan)
 
 	// ATTN_NONE: this is our own weapon, it should not fall off with distance.
 	sound(viewweapon, chan, sample, 1, ATTN_NONE);
+	if (autocvar_cl_predict_debug > 1)
+		print(sprintf("wpred: sound %s t=%g\n", sample, cltime));
 }
 
 // The same for a sound that comes from a place in the world.

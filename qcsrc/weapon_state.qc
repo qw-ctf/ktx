@@ -56,10 +56,57 @@ static float	last_sound_clock;
 static float	last_projectile_clock;
 static float	replay_shown;	// the newest frame whose state is shown, for cl_predict_debug
 
+var float autocvar_cl_predict_legacy = 0;
+const float LEGACY_REWIND_HORIZON = 0.080;
+static float	command_sent_frame[PRED_BACKUP];
+static float	command_sent_time[PRED_BACKUP];
+static float	legacy_ack_frame;
+static float	legacy_rtt;
+static float	legacy_delay;
+
+void WeaponState_RecordCommand(void)
+{
+	float slot = clientcommandframe & PRED_MASK;
+
+	command_sent_frame[slot] = clientcommandframe;
+	command_sent_time[slot] = cltime;
+}
+
+static float WeaponState_LegacyDelay(void)
+{
+	float ack = servercommandframe;
+	float slot = ack & PRED_MASK;
+
+	if (ack > legacy_ack_frame && command_sent_frame[slot] == ack)
+	{
+		float sample = cltime - command_sent_time[slot];
+		legacy_ack_frame = ack;
+		// Follow the latency estimator used by unezQuake: accept drops
+		// immediately, and let the floor drift up by 1 ms per reply.
+		if (sample > 0 && sample <= 1)
+			legacy_rtt = legacy_rtt > 0 ? min(sample, legacy_rtt + 0.001) : sample;
+	}
+
+	return autocvar_cl_predict_legacy ? max(0, legacy_rtt - LEGACY_REWIND_HORIZON) : 0;
+}
+
+static float WeaponState_EffectReady(float frame)
+{
+	float slot = frame & PRED_MASK;
+
+	if (!legacy_delay)
+		return TRUE;
+
+	return command_sent_frame[slot] == frame
+		&& cltime - command_sent_time[slot] >= legacy_delay;
+}
+
 void WeaponState_Reset(void)
 {
 	ws_have_state = FALSE;
 	ws_state_frame = 0;
+	legacy_ack_frame = 0;
+	legacy_rtt = 0;
 	weapon_generation = -1;
 	respawn_guard_until = 0;
 	lg_twidth = 0;
@@ -414,6 +461,12 @@ static void WeaponState_PlayEffects(float idx, float a)
 		{
 			drawn = Projectile_SpawnLocal(idx, a, replay_frame, ws_predicted.ping,
 			                              ws_predicted.predflags);
+			if (drawn && autocvar_cl_predict_debug > 1)
+			{
+				float slot = replay_frame & PRED_MASK;
+				print(sprintf("wpred: projectile frame=%g t=%g age=%g legacy=%g\n",
+				              replay_frame, cltime, cltime - command_sent_time[slot], legacy_delay));
+			}
 		}
 
 		if (drawn)
@@ -725,8 +778,9 @@ static float WeaponState_ReplayPass(float threshold, float move_player)
 		replay_frame = f;
 		// QuakeC's = binds tighter than &&: without the outer parentheses
 		// these would assign (f <= threshold) alone.
-		frame_may_sound = ((f <= threshold) && (f > last_sound_frame));
-		frame_may_projectile = ((f <= threshold) && (f > last_projectile_frame));
+		float effect_ready = ((f <= threshold) && WeaponState_EffectReady(f));
+		frame_may_sound = (effect_ready && (f > last_sound_frame));
+		frame_may_projectile = (effect_ready && (f > last_projectile_frame));
 
 		/*
 		 * The hook goes round the weapon as it does on the server: what it does
@@ -838,6 +892,8 @@ void WeaponState_Replay(void)
 	 * before the splash, and plays those after it from where the kick takes
 	 * the player.
 	 */
+	legacy_delay = WeaponState_LegacyDelay();
+
 	if (WeaponState_ReplayPass(threshold, FALSE))
 		WeaponState_ReplayPass(threshold, TRUE);
 

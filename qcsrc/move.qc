@@ -21,6 +21,9 @@
  * Where the server had the player after the last command it ran, and which
  * command that was: the one servercommandframe named as it arrived.
  */
+// see smooth.qc, which comes after this file
+void Smooth_ServerState(float frame, vector org, vector vel, float flags);
+
 static float	base_have;			// one has arrived
 static float	base_frame;
 static float	base_flags;			// MOVEINFO_*
@@ -168,6 +171,7 @@ void Move_Parse(float isnew)
 	// The replay starts after the command this accounts for; see WeaponState_Parse.
 	base_frame = servercommandframe;
 	base_have = TRUE;
+	Smooth_ServerState(base_frame, base_org, base_vel, base_flags);
 
 	if (autocvar_cl_predict_debug)
 		Move_TakenOver();

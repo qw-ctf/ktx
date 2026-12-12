@@ -1801,7 +1801,12 @@ static qbool MovePrediction_SendEntity(int sendflags)
 
 	if ((int)owner->s.v.flags & FL_ONGROUND)
 	{
+		gedict_t *ground = PROG_TO_EDICT(owner->s.v.groundentity);
 		flags |= MOVEINFO_ONGROUND;
+		if (ground != world && ground->s.v.solid == SOLID_BSP && ground->s.v.movetype == MOVETYPE_PUSH)
+		{
+			flags |= MOVEINFO_ONMOVER;
+		}
 	}
 
 	/*
