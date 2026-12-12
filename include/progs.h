@@ -817,6 +817,7 @@ typedef struct fb_entvars_s {
 /* How many of the player's own splashes are pending rides above the flags. */
 #define MOVEINFO_SPLASH_SHIFT		3
 #define MOVEINFO_SPLASH_MASK		0x03
+#define MOVEINFO_ONMOVER			(1 << 5) // supported by a brush mover
 
 struct gedict_s;
 typedef struct antilag_s

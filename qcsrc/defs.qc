@@ -80,6 +80,7 @@ enumflags
 // how many of the player's own splashes are pending rides above the flags
 const float MOVEINFO_SPLASH_SHIFT	= 3;
 const float MOVEINFO_SPLASH_MASK	= 3;
+const float MOVEINFO_ONMOVER		= 32;	// supported by a brush mover
 
 /*
  * Effect bits as the server sends them with a projectile. These are
