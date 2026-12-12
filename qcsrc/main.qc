@@ -120,7 +120,10 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	// Coming back into play: every prediction we hold belongs to the life that
 	// just ended.
 	if (Pred_UpdatePlayer())
+	{
 		WeaponState_Discard();
+		Smooth_Reset();
+	}
 
 	Move_FrameBegin();
 	Hook_FrameBegin();
@@ -139,8 +142,10 @@ void CSQC_UpdateView(float vwidth, float vheight, float notmenu)
 	 * much. Before anything is drawn: the beam starts at the player, and
 	 * projectiles ask how far from the view they are.
 	 */
-	if (move_view_shift != '0 0 0')
-		setproperty(VF_ORIGIN, (vector)getproperty(VF_ORIGIN) + move_view_shift);
+	vector view_shift = move_view_shift + Smooth_ViewOffset(pmove_org + move_view_shift);
+
+	if (view_shift != '0 0 0')
+		setproperty(VF_ORIGIN, (vector)getproperty(VF_ORIGIN) + view_shift);
 
 	Beam_Draw();
 	Hook_Draw();
