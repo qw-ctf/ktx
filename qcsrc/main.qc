@@ -187,7 +187,7 @@ float CSQC_Event_Sound(float entnum, float channel, string soundname,
 	return Sound_Consume(soundname, channel);
 }
 
-// Declared __used by the engine definitions, so it must exist.
 void CSQC_Input_Frame(void)
 {
+	WeaponState_RecordCommand();
 }
