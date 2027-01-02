@@ -328,6 +328,166 @@ void SP_misc_explobox2(void)
 
 //============================================================================
 
+#define MISC_MODEL_TOGGLEVIS	1
+#define MISC_MODEL_STARTINVIS	2
+
+void misc_model_think(void)
+{
+	self->s.v.frame += 1;
+	if (self->s.v.frame > self->pos1[2])
+	{
+		self->s.v.frame = self->pos1[0];
+	}
+
+	self->s.v.nextthink = g_globalvars.time + self->speed;
+}
+
+void misc_model_use(void)
+{
+	if (strnull(self->model))
+	{
+		self->model = self->mdl;
+		if (self->think)
+		{
+			self->s.v.nextthink = g_globalvars.time + self->speed;
+		}
+	}
+	else
+	{
+		self->model = "";
+		self->s.v.nextthink = 0;
+	}
+}
+
+/*QUAKED misc_model (0 .5 .8) (-16 -16 -16) (16 16 16) TOGGLE_VIS START_INVIS
+ A model for decoration, never solid.
+ "model"      the model; the keys and flags below are for a model named this way
+ "mdl"        the model, as Arcane Dimensions and progs_dump name it: always static,
+              and a negative yaw is a random one
+ "emiteffect" particle effect to emit; without a model the entity is only that
+ "frame" "skin" "mangle" as given
+ "pos1"       first, start and last frame of a loop
+ "speed"      seconds per frame of the loop, default 0.1
+ "ideal_yaw"  random yaw
+ "targetname" with TOGGLE_VIS each trigger shows or hides it; with START_INVIS it starts hidden
+ */
+void SP_misc_model(void)
+{
+	char *name, *effect;
+	qbool named_by_mdl;
+	float random_yaw;
+
+	G_SpawnString("mdl", "", &name);
+	named_by_mdl = !strnull(name);
+	name = named_by_mdl ? G_NewString(name) : self->model;
+
+	// clients that cannot load a precached model do not get into the map
+	if (strnull(name) || !can_exec(name))
+	{
+		// servers that do not know particle effects stop with an error on *null
+		G_SpawnString("emiteffect", "", &effect);
+		if (!ParticleEffectNum(effect))
+		{
+			G_Printf("%s at '%f %f %f' has no model \"%s\"\n", self->classname,
+						PASSVEC3(self->s.v.origin), strnull(name) ? "" : name);
+			ent_remove(self);
+
+			return;
+		}
+
+		name = "*null";
+		named_by_mdl = true; // an emitter is static like a model named by mdl
+	}
+
+	self->model = self->mdl = name;
+	G_SpawnFloat("frame", "0", &self->s.v.frame);
+
+	if (!VectorCompareF(self->mangle, 0, 0, 0))
+	{
+		VectorCopy(self->mangle, self->s.v.angles);
+	}
+	else if (named_by_mdl)
+	{
+		if (self->s.v.angles[1] < 0)
+		{
+			self->s.v.angles[1] = g_random() * 360;
+		}
+	}
+	else if (VectorCompareF(self->s.v.angles, 0, -1, 0))
+	{
+		VectorSet(self->s.v.angles, -90, 0, 0);
+	}
+	else if (VectorCompareF(self->s.v.angles, 0, -2, 0))
+	{
+		VectorSet(self->s.v.angles, 90, 0, 0);
+	}
+
+	trap_precache_model(self->model);
+	setmodel(self, self->model);
+
+	if (named_by_mdl)
+	{
+		makestatic(self);
+
+		return;
+	}
+
+	G_SpawnFloat("ideal_yaw", "0", &random_yaw);
+	if (random_yaw)
+	{
+		self->s.v.angles[1] = g_random() * 360;
+	}
+
+	G_SpawnVector("pos1", "0 0 0", self->pos1);
+	if (!VectorCompareF(self->pos1, 0, 0, 0))
+	{
+		self->s.v.frame = self->pos1[1];
+	}
+	if (self->pos1[0] != self->pos1[2])
+	{
+		self->think = (func_t) misc_model_think;
+	}
+
+	if (strnull(self->targetname) && !self->think)
+	{
+		makestatic(self);
+
+		return;
+	}
+
+	setsize(self, -16, -16, -16, 16, 16, 16);
+	if (!self->speed)
+	{
+		self->speed = 0.1;
+	}
+
+	if (!strnull(self->targetname))
+	{
+		if ((int)self->s.v.spawnflags & MISC_MODEL_TOGGLEVIS)
+		{
+			self->use = (func_t) misc_model_use;
+		}
+		if ((int)self->s.v.spawnflags & MISC_MODEL_STARTINVIS)
+		{
+			self->model = "";
+			if (!self->use)
+			{
+				// nothing could ever show it
+				ent_remove(self);
+			}
+
+			return;
+		}
+	}
+
+	if (self->think)
+	{
+		self->s.v.nextthink = g_globalvars.time + 0.1;
+	}
+}
+
+//============================================================================
+
 #define SPAWNFLAG_SUPERSPIKE      1
 #define SPAWNFLAG_LASER  2
 

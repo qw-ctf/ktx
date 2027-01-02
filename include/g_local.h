@@ -561,6 +561,7 @@ qbool G_SpawnString(const char *key, const char *defaultString, char **out);
 qbool G_SpawnFloat(const char *key, const char *defaultString, float *out);
 qbool G_SpawnInt(const char *key, const char *defaultString, int *out);
 qbool G_SpawnVector(const char *key, const char *defaultString, float *out);
+char* G_NewString(const char *string);
 void SUB_Remove(void);
 void SUB_RM_01(gedict_t *ent);
 void SUB_Null(void);

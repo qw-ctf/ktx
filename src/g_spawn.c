@@ -189,6 +189,13 @@ field_t fields[] =
 // Particle effects of entities in map
 	{ "emiteffect", 				-1, 								F_LSTRING },
 	{ "traileffect", 				-1, 								F_LSTRING },
+
+// misc_model reads these itself
+	{ "mdl", 						0, 									F_IGNORE },
+	{ "frame", 						0, 									F_IGNORE },
+	{ "pos1", 						0, 									F_IGNORE },
+	{ "pos2", 						0, 									F_IGNORE },
+	{ "ideal_yaw", 					0, 									F_IGNORE },
 	{ NULL }
 };
 
@@ -249,6 +256,7 @@ void SP_ambient_swamp2(void);
 void SP_misc_noisemaker(void);
 void SP_misc_explobox(void);
 void SP_misc_explobox2(void);
+void SP_misc_model(void);
 void SP_air_bubbles(void);
 
 void SP_trap_spikeshooter(void);
@@ -398,6 +406,7 @@ spawn_t spawns[] =
 	{ "misc_noisemaker", 				SP_misc_noisemaker },
 	{ "misc_explobox", 					SP_misc_explobox },
 	{ "misc_explobox2", 				SP_misc_explobox2 },
+	{ "misc_model", 					SP_misc_model },
 	{ "trap_spikeshooter", 				SP_trap_spikeshooter },
 	{ "trap_shooter", 					SP_trap_shooter },
 	{ "func_wall", 						SP_func_wall },
