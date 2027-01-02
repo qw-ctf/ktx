@@ -11,6 +11,8 @@ static intptr_t field_ref_alpha = 0;
 static intptr_t field_ref_colormod = 0;
 static intptr_t field_ref_sendentity = 0;
 static intptr_t field_ref_pvsflags = 0;
+static intptr_t field_ref_emiteffectnum = 0;
+static intptr_t field_ref_traileffectnum = 0;
 
 void ExtFieldSetAlpha(gedict_t *ed, float alpha)
 {
@@ -133,6 +135,61 @@ void ExtFieldSetPvsFlags(gedict_t *ed, float pvsflags)
 	{
 		G_bprint(PRINT_HIGH, "pvsflags needs SetExtField or MapExtFieldPtr and SetExtFieldPtr support in server\n");
 	}
+}
+
+// The index of a particle effect, 0 when there is no name or no server support.
+int ParticleEffectNum(const char *name)
+{
+	if (strnull(name) || !HAVEEXTENSION(G_PARTICLEEFFECTNUM))
+	{
+		return 0;
+	}
+
+	return trap_particleeffectnum(name);
+}
+
+static void ExtFieldSetEffect(gedict_t *ed, const char *fieldname, intptr_t *field_ref, const char *name)
+{
+	float effect = ParticleEffectNum(name);
+
+	if (!effect)
+	{
+		if (!HAVEEXTENSION(G_PARTICLEEFFECTNUM) && cvar("developer"))
+		{
+			G_bprint(PRINT_HIGH, "%s needs particleeffectnum support in server\n", fieldname);
+		}
+
+		return;
+	}
+
+	if (!*field_ref && HAVEEXTENSION(G_MAPEXTFIELDPTR) && HAVEEXTENSION(G_SETEXTFIELDPTR))
+	{
+		*field_ref = trap_MapExtFieldPtr(fieldname);
+	}
+	if (*field_ref)
+	{
+		trap_SetExtFieldPtr(ed, *field_ref, (void*)&effect, sizeof(float));
+	}
+	else if (HAVEEXTENSION(G_SETEXTFIELD))
+	{
+		fi_t tmp;
+		tmp._float = effect;
+		trap_SetExtField(ed, fieldname, tmp._int);
+	}
+	else if (cvar("developer"))
+	{
+		G_bprint(PRINT_HIGH, "%s needs SetExtField or MapExtFieldPtr and SetExtFieldPtr support in server\n", fieldname);
+	}
+}
+
+void ExtFieldSetEmitEffect(gedict_t *ed, const char *name)
+{
+	ExtFieldSetEffect(ed, "emiteffectnum", &field_ref_emiteffectnum, name);
+}
+
+void ExtFieldSetTrailEffect(gedict_t *ed, const char *name)
+{
+	ExtFieldSetEffect(ed, "traileffectnum", &field_ref_traileffectnum, name);
 }
 
 void SetSendNeeded(gedict_t *ed, int sendflags, int unicast)

@@ -168,6 +168,9 @@ void ExtFieldSetColorMod(gedict_t *ed, float r, float g, float b);
 void ExtFieldSetSendEntity(gedict_t *ed, func_t callback);
 qbool ExtFieldCanSetSendEntity(void);
 void ExtFieldSetPvsFlags(gedict_t *ed, float pvsflags);
+int ParticleEffectNum(const char *name);
+void ExtFieldSetEmitEffect(gedict_t *ed, const char *name);
+void ExtFieldSetTrailEffect(gedict_t *ed, const char *name);
 void SetSendNeeded(gedict_t *ed, int sendflags, int unicast);
 
 void trap_changelevelHub(const char *name, const char *entityname, const char *startspot);

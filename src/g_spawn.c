@@ -185,6 +185,10 @@ field_t fields[] =
 	{ "health_max", 				FOFS(healmax),							F_FLOAT },
 // Colorized entities in map
 	{ "colormod", 					-1, 								F_VECTOR },
+
+// Particle effects of entities in map
+	{ "emiteffect", 				-1, 								F_LSTRING },
+	{ "traileffect", 				-1, 								F_LSTRING },
 	{ NULL }
 };
 
@@ -626,7 +630,18 @@ static void G_ParseField(const char *key, const char *value, gedict_t *ent)
 			switch (f->type)
 			{
 				case F_LSTRING:
-					*(char**)(b + f->ofs) = G_NewString(value);
+					if (f->ofs >= 0)
+					{
+						*(char**)(b + f->ofs) = G_NewString(value);
+					}
+					else if (!strcmp(f->name, "emiteffect"))
+					{
+						ExtFieldSetEmitEffect(ent, value);
+					}
+					else if (!strcmp(f->name, "traileffect"))
+					{
+						ExtFieldSetTrailEffect(ent, value);
+					}
 					break;
 
 				case F_VECTOR:
